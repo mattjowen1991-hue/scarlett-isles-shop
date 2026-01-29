@@ -2,199 +2,115 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>The Scarlett Isles — Merchant's Ledger</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
-  <link rel="manifest" href="manifest.webmanifest">
-  <meta name="theme-color" content="#0b0a0f">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0b0a0f">
+  <title>Merchant's Ledger</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <!-- Top Bar -->
   <header class="topbar">
-    <div class="brand">
-      <div class="brandMark">⚖️</div>
-      <div>
-        <h1>Merchant's Ledger</h1>
-        <p class="sub">The Scarlett Isles Trading Companion</p>
-      </div>
-    </div>
-    
-    <div class="topActions">
-      <button id="btnRefreshShop" class="btn ghost" title="Refresh shop inventory">🔄 New Week</button>
-      <button id="btnViewCart" class="btn">🛒 Cart (<span id="cartCount">0</span>)</button>
-    </div>
+    <button id="btnBack" class="back-btn hidden">← Back</button>
+    <h1 id="pageTitle">The Scarlett Isles</h1>
+    <button id="btnCart" class="cart-btn">🛒 <span id="cartBadge" class="badge hidden">0</span></button>
   </header>
 
-  <main class="stage">
-    <div class="centerRow">
-      <!-- Left Panel: Filters -->
-      <aside class="sidePanel" id="filterPanel">
-        <div class="panelTitle">Shop Filters</div>
-        <div class="panelBody">
-          <div class="filterGroup">
-            <label>
-              <span class="labelText">Settlement</span>
-              <select id="settlement">
-                <option value="ALL">All Settlements</option>
-              </select>
-            </label>
-          </div>
-          
-          <div class="filterGroup">
-            <label>
-              <span class="labelText">Shop Type</span>
-              <select id="shopType">
-                <option value="ALL">All Shops</option>
-              </select>
-            </label>
-          </div>
-          
-          <div class="filterGroup">
-            <label>
-              <span class="labelText">Category</span>
-              <select id="category">
-                <option value="ALL">All Categories</option>
-              </select>
-            </label>
-          </div>
-          
-          <div class="filterGroup">
-            <label>
-              <span class="labelText">Rarity</span>
-              <select id="rarity">
-                <option value="ALL">All Rarities</option>
-                <option value="Common">Common</option>
-                <option value="Uncommon">Uncommon</option>
-                <option value="Rare">Rare</option>
-                <option value="Very Rare">Very Rare</option>
-                <option value="Legendary">Legendary</option>
-              </select>
-            </label>
-          </div>
-          
-          <div class="filterGroup">
-            <label>
-              <span class="labelText">Max Price (gp)</span>
-              <input type="number" id="maxPrice" placeholder="No limit" min="0">
-            </label>
-          </div>
-          
-          <div class="filterGroup">
-            <label>
-              <span class="labelText">Search</span>
-              <input type="text" id="searchQuery" placeholder="Search items...">
-            </label>
-          </div>
-          
-          <div class="filterActions">
-            <button id="btnClearFilters" class="btn ghost">Clear Filters</button>
-          </div>
-          
-          <hr class="divider">
-          
-          <div class="shopInfo">
-            <h3>Current Shop</h3>
-            <div id="currentShopInfo" class="shopInfoContent">
-              <p class="muted">Select a settlement and shop to see details.</p>
-            </div>
-          </div>
-          
-          <hr class="divider">
-          
-          <div class="weekInfo">
-            <h3>Week Seed</h3>
-            <div class="kv">
-              <span class="k">Current Week</span>
-              <span class="v" id="currentWeek">—</span>
-            </div>
-            <p class="small">Inventory refreshes weekly. Same seed = same items for everyone.</p>
-          </div>
-        </div>
-      </aside>
+  <!-- Main Content Area -->
+  <main id="mainContent">
+    
+    <!-- VIEW: Provinces -->
+    <section id="viewProvinces" class="view active">
+      <p class="view-intro">Choose a province to visit</p>
+      <div id="provinceList" class="card-list"></div>
+    </section>
 
-      <!-- Center: Shop Display -->
-      <section class="shopDisplay">
-        <div class="shopHeader">
-          <h2 id="shopTitle">Available Wares</h2>
-          <div class="itemCount">
-            <span id="displayedCount">0</span> items
-          </div>
-        </div>
-        
-        <div id="itemsGrid" class="itemsGrid">
-          <!-- Items will be rendered here -->
-        </div>
-        
-        <div id="emptyState" class="emptyState">
-          <div class="emptyCard">
-            <div class="emptyIcon">📜</div>
-            <div class="emptyTitle">No Items Found</div>
-            <div class="emptyText">Adjust your filters or try a different shop.</div>
-          </div>
-        </div>
-      </section>
+    <!-- VIEW: Settlements -->
+    <section id="viewSettlements" class="view">
+      <div id="provinceInfo" class="info-banner"></div>
+      <p class="view-intro">Choose a settlement</p>
+      <div id="settlementList" class="card-list"></div>
+    </section>
 
-      <!-- Right Panel: Cart -->
-      <aside class="sidePanel" id="cartPanel">
-        <div class="panelTitle">Shopping Cart</div>
-        <div class="panelBody">
-          <div id="cartItems" class="cartItems">
-            <p class="muted">Your cart is empty.</p>
-          </div>
-          
-          <hr class="divider">
-          
-          <div class="cartTotals">
-            <div class="kv">
-              <span class="k">Subtotal</span>
-              <span class="v" id="cartSubtotal">0 gp</span>
-            </div>
-          </div>
-          
-          <div class="cartActions">
-            <button id="btnClearCart" class="btn ghost">Clear Cart</button>
-            <button id="btnCheckout" class="btn">Copy to Clipboard</button>
-          </div>
-          
-          <hr class="divider">
-          
-          <div class="partyGold">
-            <h3>Party Treasury</h3>
-            <div class="goldInput">
-              <label>
-                <span class="labelText">Available Gold</span>
-                <input type="number" id="partyGold" placeholder="0" min="0">
-              </label>
-            </div>
-            <div id="goldWarning" class="goldWarning hidden">
-              ⚠️ Cart exceeds available gold!
-            </div>
-          </div>
-        </div>
-      </aside>
-    </div>
+    <!-- VIEW: Shops -->
+    <section id="viewShops" class="view">
+      <div id="settlementInfo" class="info-banner"></div>
+      <p class="view-intro">Choose a shop</p>
+      <div id="shopList" class="card-list"></div>
+    </section>
+
+    <!-- VIEW: Items -->
+    <section id="viewItems" class="view">
+      <div id="shopInfo" class="info-banner"></div>
+      
+      <!-- Filters -->
+      <div class="filters-bar">
+        <input type="text" id="searchInput" placeholder="Search items..." class="search-input">
+        <select id="filterRarity" class="filter-select">
+          <option value="all">All Rarities</option>
+          <option value="Common">Common</option>
+          <option value="Uncommon">Uncommon</option>
+          <option value="Rare">Rare</option>
+          <option value="Very Rare">Very Rare</option>
+        </select>
+      </div>
+      
+      <div class="level-filter">
+        <label>Party Level: <strong id="levelDisplay">7</strong></label>
+        <input type="range" id="levelSlider" min="1" max="20" value="7">
+      </div>
+
+      <div id="itemList" class="item-list"></div>
+      <div id="emptyState" class="empty-state hidden">
+        <p>No items match your filters</p>
+      </div>
+    </section>
+
   </main>
+
+  <!-- Cart Drawer (slides up from bottom) -->
+  <div id="cartDrawer" class="cart-drawer hidden">
+    <div class="cart-header">
+      <h2>Shopping Cart</h2>
+      <button id="closeCart" class="close-btn">✕</button>
+    </div>
+    <div id="cartList" class="cart-list">
+      <p class="empty-cart">Your cart is empty</p>
+    </div>
+    <div class="cart-footer">
+      <div class="cart-total">
+        <span>Total:</span>
+        <strong id="cartTotal">0 gp</strong>
+      </div>
+      <button id="btnCopyCart" class="btn-primary">📋 Copy List</button>
+      <button id="btnClearCart" class="btn-secondary">Clear Cart</button>
+    </div>
+  </div>
+  <div id="cartOverlay" class="overlay hidden"></div>
 
   <!-- Item Detail Modal -->
   <div id="itemModal" class="modal hidden">
-    <div class="modalBackdrop"></div>
-    <div class="modalContent">
-      <button class="modalClose" id="closeModal">✕</button>
-      <div id="modalBody">
-        <!-- Item details rendered here -->
-      </div>
+    <div class="modal-content">
+      <button id="closeModal" class="close-btn">✕</button>
+      <div id="modalBody"></div>
     </div>
   </div>
+  <div id="modalOverlay" class="overlay hidden"></div>
 
-  <footer class="footer">
-    <span>The Scarlett Isles — Merchant's Ledger v1.1</span>
-    <span>Icons by <a href="https://game-icons.net" target="_blank">game-icons.net</a> (CC BY 3.0)</span>
-  </footer>
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
 
   <script src="app.js"></script>
+  <script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js');
+  }
+</script>
 </body>
 </html>

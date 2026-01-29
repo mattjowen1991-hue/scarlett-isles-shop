@@ -1,552 +1,69 @@
-/* Scarlett Isles Merchant's Ledger v1.1
-   Now with game-icons.net SVG support!
-*/
-
-const $ = (id) => document.getElementById(id);
+/* Scarlett Isles Merchant's Ledger v3 - Mobile First */
 
 // ========== STATE ==========
 const state = {
-  data: null,
-  icons: null,
-  items: [],
-  settlements: [],
-  shopTypes: [],
-  filtered: [],
+  world: null,
+  items: null,
+  currentView: 'provinces',
+  selectedProvince: null,
+  selectedSettlement: null,
+  selectedShop: null,
+  partyLevel: 7,
   cart: [],
-  weekSeed: getWeekSeed()
+  filters: {
+    search: '',
+    rarity: 'all'
+  }
 };
 
-const CART_KEY = "si_merchant_cart_v1";
-const GOLD_KEY = "si_merchant_gold_v1";
+const CART_KEY = 'si_cart_v3';
+const ICON_BASE = 'https://game-icons.net/icons/f2d38a/transparent/1x1';
 
-// Icon configuration
-const ICON_CONFIG = {
-  baseUrl: "https://game-icons.net/icons",
-  foreground: "f2d38a", // Gold color matching the theme
-  background: "transparent"
-};
-
-// Fallback emoji icons by category
-const FALLBACK_ICONS = {
-  "Weapons": "⚔️",
-  "Armor": "🛡️",
-  "Shields": "🛡️",
-  "Potions": "🧪",
-  "Poisons": "☠️",
-  "Components": "✨",
-  "Adventuring Gear": "🎒",
-  "Tools": "🔧",
-  "Supplies": "📦",
-  "Scrolls": "📜",
-  "Wands": "🪄",
-  "Magical Items": "✨",
-  "Holy Items": "☀️",
-  "Contraband": "🗝️",
-  "default": "📦"
-};
-
-// ========== UTILITIES ==========
-
-function getWeekSeed() {
-  const now = new Date();
-  const year = now.getFullYear();
-  const startOfYear = new Date(year, 0, 1);
-  const days = Math.floor((now - startOfYear) / (24 * 60 * 60 * 1000));
-  const week = Math.ceil((days + startOfYear.getDay() + 1) / 7);
-  return `${year}-W${String(week).padStart(2, '0')}`;
+// ========== INIT ==========
+async function init() {
+  loadCart();
+  await loadData();
+  bindEvents();
+  render();
 }
 
-function seededRandom(seed) {
-  let h = 2166136261;
-  for (let i = 0; i < seed.length; i++) {
-    h ^= seed.charCodeAt(i);
-    h = Math.imul(h, 16777619);
+async function loadData() {
+  try {
+    const [worldRes, itemsRes] = await Promise.all([
+      fetch('data/world.json'),
+      fetch('data/items.json')
+    ]);
+    state.world = await worldRes.json();
+    state.items = (await itemsRes.json()).items;
+    state.partyLevel = state.world.meta.partyLevel || 7;
+    document.getElementById('levelSlider').value = state.partyLevel;
+    document.getElementById('levelDisplay').textContent = state.partyLevel;
+  } catch (e) {
+    console.error('Failed to load data:', e);
   }
-  return ((h >>> 0) % 10000) / 10000;
 }
 
-function shuffleWithSeed(array, seed) {
-  const result = [...array];
-  for (let i = result.length - 1; i > 0; i--) {
-    const seedStr = `${seed}-shuffle-${i}`;
-    const j = Math.floor(seededRandom(seedStr) * (i + 1));
-    [result[i], result[j]] = [result[j], result[i]];
-  }
-  return result;
-}
-
-function escapeHtml(str) {
-  return String(str).replace(/[&<>"']/g, c => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    "\"": "&quot;",
-    "'": "&#39;"
-  }[c]));
-}
-
-function formatPrice(gp) {
-  if (gp < 1) {
-    return `${Math.round(gp * 100)} cp`;
-  }
-  return `${gp.toLocaleString()} gp`;
-}
-
-function getRarityClass(rarity) {
-  return `rarity-${rarity.toLowerCase().replace(' ', '-')}`;
-}
-
-// ========== ICON FUNCTIONS ==========
-
-function getIconUrl(iconId, author) {
-  // Build game-icons.net URL
-  // Format: https://game-icons.net/icons/{fg}/{bg}/1x1/{author}/{icon}.svg
-  return `${ICON_CONFIG.baseUrl}/${ICON_CONFIG.foreground}/${ICON_CONFIG.background}/1x1/${author}/${iconId}.svg`;
-}
-
-function getItemIcon(item) {
-  if (!state.icons) {
-    return { type: 'fallback', value: FALLBACK_ICONS[item.category] || FALLBACK_ICONS.default };
-  }
-  
-  const iconData = state.icons.itemIcons[String(item.id)];
-  
-  if (iconData && iconData.icon && iconData.author) {
-    return {
-      type: 'svg',
-      url: getIconUrl(iconData.icon, iconData.author),
-      alt: item.name
-    };
-  }
-  
-  // Fallback to emoji
-  return { type: 'fallback', value: FALLBACK_ICONS[item.category] || FALLBACK_ICONS.default };
-}
-
-function renderIcon(iconInfo, size = 'normal') {
-  if (iconInfo.type === 'svg') {
-    return `<img src="${iconInfo.url}" alt="${escapeHtml(iconInfo.alt || '')}" loading="lazy" onerror="this.parentElement.innerHTML='<span class=\\'fallbackIcon\\'>${FALLBACK_ICONS.default}</span>'">`;
-  }
-  return `<span class="fallbackIcon">${iconInfo.value}</span>`;
-}
-
-// ========== STORAGE ==========
-
+// ========== CART ==========
 function loadCart() {
   try {
-    return JSON.parse(localStorage.getItem(CART_KEY) || "[]");
+    state.cart = JSON.parse(localStorage.getItem(CART_KEY)) || [];
   } catch {
-    return [];
+    state.cart = [];
   }
+  updateCartBadge();
 }
 
 function saveCart() {
   localStorage.setItem(CART_KEY, JSON.stringify(state.cart));
+  updateCartBadge();
 }
 
-function loadGold() {
-  try {
-    return parseFloat(localStorage.getItem(GOLD_KEY)) || 0;
-  } catch {
-    return 0;
-  }
+function updateCartBadge() {
+  const badge = document.getElementById('cartBadge');
+  const count = state.cart.reduce((sum, item) => sum + item.qty, 0);
+  badge.textContent = count;
+  badge.classList.toggle('hidden', count === 0);
 }
-
-function saveGold(amount) {
-  localStorage.setItem(GOLD_KEY, String(amount));
-}
-
-// ========== DATA LOADING ==========
-
-async function loadData() {
-  try {
-    // Load shop data
-    const shopRes = await fetch("data/shop.json", { cache: "no-store" });
-    if (!shopRes.ok) throw new Error("Failed to load shop.json");
-    state.data = await shopRes.json();
-    state.items = state.data.items || [];
-    state.settlements = state.data.settlements || [];
-    state.shopTypes = state.data.shopTypes || [];
-    
-    // Load icon mappings
-    try {
-      const iconsRes = await fetch("data/icons.json", { cache: "no-store" });
-      if (iconsRes.ok) {
-        state.icons = await iconsRes.json();
-        console.log(`Loaded ${Object.keys(state.icons.itemIcons).length} icon mappings`);
-      }
-    } catch (e) {
-      console.warn("Icons not loaded, using fallbacks:", e);
-    }
-    
-    populateFilters();
-    $("currentWeek").textContent = state.weekSeed;
-    
-    filterAndRender();
-  } catch (e) {
-    console.error(e);
-    showError("Could not load shop data. Make sure data/shop.json exists.");
-  }
-}
-
-function showError(message) {
-  $("itemsGrid").innerHTML = "";
-  $("emptyState").classList.add("visible");
-  $("emptyState").querySelector(".emptyTitle").textContent = "Error Loading Data";
-  $("emptyState").querySelector(".emptyText").textContent = message;
-}
-
-// ========== FILTERS ==========
-
-function populateFilters() {
-  // Settlements
-  const settlementSelect = $("settlement");
-  settlementSelect.innerHTML = '<option value="ALL">All Settlements</option>';
-  
-  // Group by province
-  const provinces = {};
-  state.settlements.forEach(s => {
-    if (!provinces[s.province]) provinces[s.province] = [];
-    provinces[s.province].push(s);
-  });
-  
-  Object.keys(provinces).sort().forEach(province => {
-    const optgroup = document.createElement("optgroup");
-    optgroup.label = province;
-    provinces[province].sort((a, b) => a.name.localeCompare(b.name)).forEach(s => {
-      const opt = document.createElement("option");
-      opt.value = s.id;
-      opt.textContent = s.name;
-      optgroup.appendChild(opt);
-    });
-    settlementSelect.appendChild(optgroup);
-  });
-  
-  // Shop types
-  const shopTypeSelect = $("shopType");
-  shopTypeSelect.innerHTML = '<option value="ALL">All Shops</option>';
-  state.shopTypes.forEach(st => {
-    const opt = document.createElement("option");
-    opt.value = st.id;
-    opt.textContent = `${st.icon} ${st.name}`;
-    shopTypeSelect.appendChild(opt);
-  });
-  
-  // Categories (from items)
-  const categories = new Set();
-  state.items.forEach(item => {
-    if (item.category) categories.add(item.category);
-  });
-  
-  const categorySelect = $("category");
-  categorySelect.innerHTML = '<option value="ALL">All Categories</option>';
-  [...categories].sort().forEach(cat => {
-    const opt = document.createElement("option");
-    opt.value = cat;
-    opt.textContent = cat;
-    categorySelect.appendChild(opt);
-  });
-}
-
-function getFilteredItems() {
-  const settlementId = $("settlement").value;
-  const shopTypeId = $("shopType").value;
-  const category = $("category").value;
-  const rarity = $("rarity").value;
-  const maxPrice = parseFloat($("maxPrice").value) || Infinity;
-  const search = $("searchQuery").value.toLowerCase().trim();
-  
-  let items = [...state.items];
-  
-  // Filter by settlement's available shops
-  if (settlementId !== "ALL") {
-    const settlement = state.settlements.find(s => s.id === settlementId);
-    if (settlement) {
-      const availableShopTypes = settlement.shops || [];
-      items = items.filter(item => {
-        return item.shop_types.some(st => availableShopTypes.includes(st));
-      });
-    }
-  }
-  
-  // Filter by shop type
-  if (shopTypeId !== "ALL") {
-    items = items.filter(item => item.shop_types.includes(shopTypeId));
-  }
-  
-  // Filter by category
-  if (category !== "ALL") {
-    items = items.filter(item => item.category === category);
-  }
-  
-  // Filter by rarity
-  if (rarity !== "ALL") {
-    items = items.filter(item => item.rarity === rarity);
-  }
-  
-  // Filter by max price
-  items = items.filter(item => item.price_gp <= maxPrice);
-  
-  // Filter by search
-  if (search) {
-    items = items.filter(item => {
-      return item.name.toLowerCase().includes(search) ||
-             (item.description && item.description.toLowerCase().includes(search)) ||
-             (item.tags && item.tags.some(t => t.toLowerCase().includes(search)));
-    });
-  }
-  
-  // Shuffle based on week seed + settlement + shop for consistent "random" inventory
-  const shuffleSeed = `${state.weekSeed}-${settlementId}-${shopTypeId}`;
-  items = shuffleWithSeed(items, shuffleSeed);
-  
-  // Limit items based on shop context (simulate limited inventory)
-  if (settlementId !== "ALL" || shopTypeId !== "ALL") {
-    const itemLimit = seededRandom(shuffleSeed + "-limit");
-    const maxItems = Math.floor(15 + itemLimit * 25); // 15-40 items per shop
-    items = items.slice(0, maxItems);
-  }
-  
-  return items;
-}
-
-function filterAndRender() {
-  state.filtered = getFilteredItems();
-  renderItems();
-  updateShopInfo();
-}
-
-function updateShopInfo() {
-  const settlementId = $("settlement").value;
-  const shopTypeId = $("shopType").value;
-  const infoEl = $("currentShopInfo");
-  
-  if (settlementId === "ALL" && shopTypeId === "ALL") {
-    infoEl.innerHTML = '<p class="muted">Showing all available wares across the Isles.</p>';
-    return;
-  }
-  
-  let html = '';
-  
-  if (settlementId !== "ALL") {
-    const settlement = state.settlements.find(s => s.id === settlementId);
-    if (settlement) {
-      html += `<div class="kv"><span class="k">Settlement</span><span class="v">${escapeHtml(settlement.name)}</span></div>`;
-      html += `<div class="kv"><span class="k">Province</span><span class="v">${escapeHtml(settlement.province)}</span></div>`;
-      if (settlement.clan) {
-        html += `<div class="kv"><span class="k">Ruling Clan</span><span class="v">${escapeHtml(settlement.clan)}</span></div>`;
-      }
-      if (settlement.temple) {
-        html += `<div class="kv"><span class="k">Temple</span><span class="v">${escapeHtml(settlement.temple)}</span></div>`;
-      }
-    }
-  }
-  
-  if (shopTypeId !== "ALL") {
-    const shopType = state.shopTypes.find(st => st.id === shopTypeId);
-    if (shopType) {
-      html += `<div class="kv"><span class="k">Shop Type</span><span class="v">${shopType.icon} ${escapeHtml(shopType.name)}</span></div>`;
-      
-      // Find shopkeeper for this location/type
-      if (settlementId !== "ALL" && state.data.shopkeepers) {
-        const keeper = state.data.shopkeepers.find(k => 
-          k.shop_type === shopTypeId && k.settlement === settlementId
-        );
-        if (keeper) {
-          html += `<div class="kv"><span class="k">Shopkeeper</span><span class="v">${escapeHtml(keeper.name)}</span></div>`;
-          html += `<p class="small" style="margin-top:8px;font-style:italic;">"${escapeHtml(keeper.personality)}"</p>`;
-        }
-      }
-    }
-  }
-  
-  infoEl.innerHTML = html || '<p class="muted">Select filters to see shop details.</p>';
-}
-
-// ========== RENDERING ==========
-
-function renderItems() {
-  const grid = $("itemsGrid");
-  const empty = $("emptyState");
-  const countEl = $("displayedCount");
-  
-  countEl.textContent = state.filtered.length;
-  
-  if (state.filtered.length === 0) {
-    grid.innerHTML = "";
-    empty.classList.add("visible");
-    return;
-  }
-  
-  empty.classList.remove("visible");
-  
-  grid.innerHTML = state.filtered.map(item => {
-    const rarityClass = getRarityClass(item.rarity);
-    const stats = getItemStats(item);
-    const iconInfo = getItemIcon(item);
-    
-    return `
-      <div class="itemCard ${rarityClass}" data-id="${item.id}">
-        <div class="itemIcon">
-          ${renderIcon(iconInfo)}
-        </div>
-        <div class="itemContent">
-          <div class="itemHeader">
-            <div class="itemName">${escapeHtml(item.name)}</div>
-            <div class="itemPrice">${formatPrice(item.price_gp)}</div>
-          </div>
-          <div class="itemMeta">
-            <span class="itemTag rarity ${rarityClass}">${escapeHtml(item.rarity)}</span>
-            <span class="itemTag">${escapeHtml(item.category)}</span>
-          </div>
-          ${stats ? `<div class="itemStats">${stats}</div>` : ''}
-          <div class="itemDesc">${escapeHtml(item.description || '')}</div>
-          <div class="itemActions">
-            <button class="btn small ghost" onclick="event.stopPropagation(); showItemDetails(${item.id})">Details</button>
-            <button class="btn small" onclick="event.stopPropagation(); addToCart(${item.id})">Add to Cart</button>
-          </div>
-        </div>
-      </div>
-    `;
-  }).join("");
-  
-  // Add click handlers for cards
-  grid.querySelectorAll(".itemCard").forEach(card => {
-    card.addEventListener("click", () => {
-      const id = parseInt(card.dataset.id);
-      showItemDetails(id);
-    });
-  });
-}
-
-function getItemStats(item) {
-  const parts = [];
-  
-  if (item.damage) {
-    parts.push(`<strong>Damage:</strong> ${escapeHtml(item.damage)}`);
-  }
-  if (item.ac) {
-    parts.push(`<strong>AC:</strong> ${escapeHtml(item.ac)}`);
-  }
-  if (item.effect) {
-    const effect = item.effect.length > 60 ? item.effect.substring(0, 60) + '...' : item.effect;
-    parts.push(`<strong>Effect:</strong> ${escapeHtml(effect)}`);
-  }
-  
-  return parts.join(" • ");
-}
-
-// ========== ITEM MODAL ==========
-
-function showItemDetails(itemId) {
-  const item = state.items.find(i => i.id === itemId);
-  if (!item) return;
-  
-  const modal = $("itemModal");
-  const body = $("modalBody");
-  const rarityClass = getRarityClass(item.rarity);
-  const iconInfo = getItemIcon(item);
-  
-  let propertiesHtml = '';
-  if (item.properties && item.properties.length > 0) {
-    propertiesHtml = `
-      <div class="modalSection">
-        <h4>Properties</h4>
-        <ul>
-          ${item.properties.map(p => `<li>${escapeHtml(p)}</li>`).join('')}
-        </ul>
-      </div>
-    `;
-  }
-  
-  let tagsHtml = '';
-  if (item.tags && item.tags.length > 0) {
-    tagsHtml = `
-      <div class="modalSection">
-        <h4>Tags</h4>
-        <div class="modalTags">
-          ${item.tags.map(t => `<span class="itemTag">${escapeHtml(t)}</span>`).join('')}
-        </div>
-      </div>
-    `;
-  }
-  
-  let shopTypesHtml = '';
-  if (item.shop_types && item.shop_types.length > 0) {
-    const shopNames = item.shop_types.map(stId => {
-      const st = state.shopTypes.find(s => s.id === stId);
-      return st ? `${st.icon} ${st.name}` : stId;
-    });
-    shopTypesHtml = `
-      <div class="modalSection">
-        <h4>Available At</h4>
-        <div class="modalTags">
-          ${shopNames.map(n => `<span class="itemTag">${escapeHtml(n)}</span>`).join('')}
-        </div>
-      </div>
-    `;
-  }
-  
-  body.innerHTML = `
-    <div class="modalHeaderWithIcon">
-      <div class="modalIcon">
-        ${renderIcon(iconInfo)}
-      </div>
-      <div class="modalHeaderText">
-        <h3 class="modalTitle">${escapeHtml(item.name)}</h3>
-        <div class="modalSubtitle">
-          <span class="itemTag rarity ${rarityClass}">${escapeHtml(item.rarity)}</span>
-          ${item.category} ${item.type ? `• ${item.type}` : ''}
-        </div>
-      </div>
-    </div>
-    
-    <div class="modalPrice">${formatPrice(item.price_gp)}</div>
-    
-    <div class="modalSection">
-      <h4>Description</h4>
-      <p>${escapeHtml(item.description || 'No description available.')}</p>
-    </div>
-    
-    ${item.damage ? `
-      <div class="modalSection">
-        <h4>Damage</h4>
-        <p>${escapeHtml(item.damage)}</p>
-      </div>
-    ` : ''}
-    
-    ${item.ac ? `
-      <div class="modalSection">
-        <h4>Armor Class</h4>
-        <p>${escapeHtml(item.ac)}</p>
-      </div>
-    ` : ''}
-    
-    ${item.effect ? `
-      <div class="modalSection">
-        <h4>Effect</h4>
-        <p>${escapeHtml(item.effect)}</p>
-      </div>
-    ` : ''}
-    
-    ${propertiesHtml}
-    ${tagsHtml}
-    ${shopTypesHtml}
-    
-    <div class="modalActions">
-      <button class="btn ghost" onclick="closeModal()">Close</button>
-      <button class="btn" onclick="addToCart(${item.id}); closeModal();">Add to Cart</button>
-    </div>
-  `;
-  
-  modal.classList.remove("hidden");
-}
-
-function closeModal() {
-  $("itemModal").classList.add("hidden");
-}
-
-// ========== CART ==========
 
 function addToCart(itemId) {
   const item = state.items.find(i => i.id === itemId);
@@ -554,23 +71,12 @@ function addToCart(itemId) {
   
   const existing = state.cart.find(c => c.id === itemId);
   if (existing) {
-    existing.qty += 1;
+    existing.qty++;
   } else {
-    state.cart.push({
-      id: item.id,
-      name: item.name,
-      price_gp: item.price_gp,
-      qty: 1
-    });
+    state.cart.push({ id: item.id, name: item.name, price: item.price_gp, qty: 1 });
   }
-  
   saveCart();
-  renderCart();
-  
-  // Flash the cart button
-  const cartBtn = $("btnViewCart");
-  cartBtn.style.transform = "scale(1.1)";
-  setTimeout(() => cartBtn.style.transform = "", 150);
+  showToast(`Added ${item.name}`);
 }
 
 function removeFromCart(itemId) {
@@ -579,199 +85,495 @@ function removeFromCart(itemId) {
   renderCart();
 }
 
-function updateCartQty(itemId, delta) {
+function updateQty(itemId, delta) {
   const item = state.cart.find(c => c.id === itemId);
   if (!item) return;
-  
   item.qty += delta;
   if (item.qty <= 0) {
     removeFromCart(itemId);
-    return;
+  } else {
+    saveCart();
+    renderCart();
   }
-  
-  saveCart();
-  renderCart();
 }
 
 function clearCart() {
   if (state.cart.length === 0) return;
-  if (!confirm("Clear your entire cart?")) return;
+  if (confirm('Clear your cart?')) {
+    state.cart = [];
+    saveCart();
+    renderCart();
+  }
+}
+
+function copyCart() {
+  if (state.cart.length === 0) {
+    showToast('Cart is empty');
+    return;
+  }
   
-  state.cart = [];
-  saveCart();
+  let text = '🛒 Shopping List - The Scarlett Isles\n';
+  text += '━━━━━━━━━━━━━━━━━━━━━━\n';
+  let total = 0;
+  state.cart.forEach(item => {
+    const subtotal = item.price * item.qty;
+    total += subtotal;
+    text += `• ${item.name} x${item.qty} — ${subtotal} gp\n`;
+  });
+  text += '━━━━━━━━━━━━━━━━━━━━━━\n';
+  text += `TOTAL: ${total} gp`;
+  
+  navigator.clipboard.writeText(text).then(() => {
+    showToast('Copied to clipboard!');
+  }).catch(() => {
+    showToast('Failed to copy');
+  });
+}
+
+// ========== NAVIGATION ==========
+function navigate(view, data = {}) {
+  state.currentView = view;
+  
+  if (data.province !== undefined) state.selectedProvince = data.province;
+  if (data.settlement !== undefined) state.selectedSettlement = data.settlement;
+  if (data.shop !== undefined) state.selectedShop = data.shop;
+  
+  render();
+  window.scrollTo(0, 0);
+}
+
+function goBack() {
+  switch (state.currentView) {
+    case 'settlements':
+      navigate('provinces');
+      break;
+    case 'shops':
+      navigate('settlements');
+      break;
+    case 'items':
+      navigate('shops');
+      break;
+  }
+}
+
+// ========== RENDER ==========
+function render() {
+  // Update back button
+  const backBtn = document.getElementById('btnBack');
+  backBtn.classList.toggle('hidden', state.currentView === 'provinces');
+  
+  // Update title
+  const title = document.getElementById('pageTitle');
+  switch (state.currentView) {
+    case 'provinces':
+      title.textContent = 'The Scarlett Isles';
+      break;
+    case 'settlements':
+      title.textContent = state.selectedProvince?.name || 'Settlements';
+      break;
+    case 'shops':
+      title.textContent = state.selectedSettlement?.name || 'Shops';
+      break;
+    case 'items':
+      const shopType = state.world.shopTypes.find(s => s.id === state.selectedShop);
+      title.textContent = shopType?.name || 'Items';
+      break;
+  }
+  
+  // Hide all views
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  
+  // Show current view
+  const viewId = `view${state.currentView.charAt(0).toUpperCase() + state.currentView.slice(1)}`;
+  document.getElementById(viewId)?.classList.add('active');
+  
+  // Render view content
+  switch (state.currentView) {
+    case 'provinces':
+      renderProvinces();
+      break;
+    case 'settlements':
+      renderSettlements();
+      break;
+    case 'shops':
+      renderShops();
+      break;
+    case 'items':
+      renderItems();
+      break;
+  }
+}
+
+function renderProvinces() {
+  const container = document.getElementById('provinceList');
+  container.innerHTML = state.world.provinces.map(p => `
+    <div class="card" style="--card-accent: ${p.color}" onclick="selectProvince('${p.id}')">
+      <div class="card-title">${p.name}</div>
+      <div class="card-subtitle">${p.clan || 'Lawless Territory'}</div>
+      <div class="card-desc">${p.description}</div>
+      <div class="card-meta">
+        ${p.temple ? `<span class="meta-tag">🛕 ${p.temple}</span>` : ''}
+        <span class="meta-tag">📍 ${p.settlements.length} settlements</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function selectProvince(provinceId) {
+  const province = state.world.provinces.find(p => p.id === provinceId);
+  navigate('settlements', { province });
+}
+
+function renderSettlements() {
+  const province = state.selectedProvince;
+  
+  // Info banner
+  document.getElementById('provinceInfo').innerHTML = `
+    <h2>${province.name}</h2>
+    <p>${province.description}</p>
+    ${province.clan ? `<span class="clan-tag">${province.clan} • Temple of ${province.temple}</span>` : '<span class="clan-tag">⚠️ No clan law here</span>'}
+  `;
+  
+  // Settlement list
+  const settlements = state.world.settlements.filter(s => s.province === province.id);
+  const container = document.getElementById('settlementList');
+  
+  container.innerHTML = settlements.map(s => `
+    <div class="card" style="--card-accent: ${province.color}" onclick="selectSettlement('${s.id}')">
+      <div class="card-title">${s.name}</div>
+      <div class="card-meta">
+        ${s.shops.map(shopId => {
+          const shop = state.world.shopTypes.find(st => st.id === shopId);
+          return `<span class="meta-tag">${shop?.icon || '🏪'}</span>`;
+        }).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+function selectSettlement(settlementId) {
+  const settlement = state.world.settlements.find(s => s.id === settlementId);
+  navigate('shops', { settlement });
+}
+
+function renderShops() {
+  const settlement = state.selectedSettlement;
+  const province = state.selectedProvince;
+  
+  // Info banner
+  document.getElementById('settlementInfo').innerHTML = `
+    <h2>${settlement.name}</h2>
+    <p>${province.name} • ${province.clan || 'Lawless Territory'}</p>
+  `;
+  
+  // Shop list
+  const container = document.getElementById('shopList');
+  container.innerHTML = settlement.shops.map(shopId => {
+    const shop = state.world.shopTypes.find(st => st.id === shopId);
+    if (!shop) return '';
+    return `
+      <div class="card shop-card ${shop.illegal ? 'illegal' : ''}" onclick="selectShop('${shop.id}')">
+        <div class="card-icon">${shop.icon}</div>
+        <div class="card-title">${shop.name}</div>
+        ${shop.illegal ? '<div class="card-desc" style="color: var(--scarlet)">⚠️ Illegal goods - Warden risk</div>' : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+function selectShop(shopId) {
+  navigate('items', { shop: shopId });
+}
+
+function renderItems() {
+  const shop = state.world.shopTypes.find(s => s.id === state.selectedShop);
+  const settlement = state.selectedSettlement;
+  const province = state.selectedProvince;
+  
+  // Info banner
+  document.getElementById('shopInfo').innerHTML = `
+    <h2>${shop.icon} ${shop.name}</h2>
+    <p>${settlement.name}, ${province.name}</p>
+    ${shop.illegal ? '<p style="color: var(--scarlet); margin-top: 8px;">⚠️ These goods are illegal in most provinces</p>' : ''}
+  `;
+  
+  // Filter items
+  let items = state.items.filter(item => {
+    // Shop type
+    if (!item.shop_types.includes(state.selectedShop)) return false;
+    
+    // Province restriction
+    if (item.provinces && !item.provinces.includes(province.id)) return false;
+    
+    // Level
+    if (item.level_min && item.level_min > state.partyLevel) return false;
+    
+    // Search
+    if (state.filters.search) {
+      const search = state.filters.search.toLowerCase();
+      if (!item.name.toLowerCase().includes(search) && 
+          !(item.description || '').toLowerCase().includes(search)) {
+        return false;
+      }
+    }
+    
+    // Rarity
+    if (state.filters.rarity !== 'all' && item.rarity !== state.filters.rarity) {
+      return false;
+    }
+    
+    return true;
+  });
+  
+  // Sort by price
+  items.sort((a, b) => a.price_gp - b.price_gp);
+  
+  const container = document.getElementById('itemList');
+  const emptyState = document.getElementById('emptyState');
+  
+  if (items.length === 0) {
+    container.innerHTML = '';
+    emptyState.classList.remove('hidden');
+    return;
+  }
+  
+  emptyState.classList.add('hidden');
+  
+  container.innerHTML = items.map(item => {
+    const rarityClass = item.rarity.toLowerCase().replace(' ', '-');
+    const isGoodForParty = checkGoodForParty(item);
+    
+    return `
+      <div class="item-card rarity-${rarityClass} ${isGoodForParty ? 'good-for-party' : ''}" onclick="showItemDetail(${item.id})">
+        <div class="item-icon">
+          <img src="${ICON_BASE}/${item.icon ? 'lorc/' + item.icon : 'delapouite/swap-bag'}.svg" 
+               onerror="this.src='${ICON_BASE}/delapouite/swap-bag.svg'" alt="">
+        </div>
+        <div class="item-info">
+          <div class="item-name">${item.name}</div>
+          <div class="item-type">${item.category} • ${item.rarity}</div>
+          <div class="item-price">${item.price_gp} gp</div>
+        </div>
+        <div class="item-actions">
+          <button class="add-btn" onclick="event.stopPropagation(); addToCart(${item.id})">+</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function checkGoodForParty(item) {
+  if (!item.good_for || item.good_for.length === 0) return false;
+  const partyTags = state.world.party.flatMap(p => p.tags);
+  return item.good_for.some(tag => partyTags.includes(tag));
+}
+
+// ========== ITEM MODAL ==========
+function showItemDetail(itemId) {
+  const item = state.items.find(i => i.id === itemId);
+  if (!item) return;
+  
+  const rarityClass = item.rarity.toLowerCase().replace(' ', '-');
+  
+  let html = `
+    <div class="modal-item-header">
+      <div class="modal-icon">
+        <img src="${ICON_BASE}/${item.icon ? 'lorc/' + item.icon : 'delapouite/swap-bag'}.svg" 
+             onerror="this.src='${ICON_BASE}/delapouite/swap-bag.svg'" alt="">
+      </div>
+      <div class="modal-title-area">
+        <div class="modal-title">${item.name}</div>
+        <div class="modal-subtitle">
+          <span class="rarity-tag ${rarityClass}">${item.rarity}</span>
+          ${item.category}
+        </div>
+      </div>
+    </div>
+    
+    <div class="modal-price">${item.price_gp} gp</div>
+  `;
+  
+  if (item.description) {
+    html += `
+      <div class="modal-section">
+        <h4>Description</h4>
+        <p>${item.description}</p>
+      </div>
+    `;
+  }
+  
+  if (item.damage) {
+    html += `
+      <div class="modal-section">
+        <h4>Damage</h4>
+        <p>${item.damage}</p>
+      </div>
+    `;
+  }
+  
+  if (item.ac) {
+    html += `
+      <div class="modal-section">
+        <h4>Armor Class</h4>
+        <p>${item.ac}</p>
+      </div>
+    `;
+  }
+  
+  if (item.effect) {
+    html += `
+      <div class="modal-section">
+        <h4>Effect</h4>
+        <p>${item.effect}</p>
+      </div>
+    `;
+  }
+  
+  if (item.properties && item.properties.length > 0) {
+    html += `
+      <div class="modal-section">
+        <h4>Properties</h4>
+        <div class="modal-tags">
+          ${item.properties.map(p => `<span class="modal-tag">${p}</span>`).join('')}
+        </div>
+      </div>
+    `;
+  }
+  
+  if (item.tags && item.tags.length > 0) {
+    html += `
+      <div class="modal-section">
+        <h4>Tags</h4>
+        <div class="modal-tags">
+          ${item.tags.map(t => `<span class="modal-tag ${t === 'Illegal' ? 'illegal' : ''}">${t}</span>`).join('')}
+        </div>
+      </div>
+    `;
+  }
+  
+  if (item.good_for && item.good_for.length > 0) {
+    const goodForNames = state.world.party
+      .filter(p => item.good_for.some(tag => p.tags.includes(tag)))
+      .map(p => p.name);
+    
+    if (goodForNames.length > 0) {
+      html += `
+        <div class="modal-section">
+          <h4>⭐ Good For</h4>
+          <p>${goodForNames.join(', ')}</p>
+        </div>
+      `;
+    }
+  }
+  
+  html += `
+    <div class="modal-actions">
+      <button class="btn-primary" onclick="addToCart(${item.id}); closeModal();">Add to Cart</button>
+    </div>
+  `;
+  
+  document.getElementById('modalBody').innerHTML = html;
+  document.getElementById('itemModal').classList.remove('hidden');
+  document.getElementById('modalOverlay').classList.remove('hidden');
+}
+
+function closeModal() {
+  document.getElementById('itemModal').classList.add('hidden');
+  document.getElementById('modalOverlay').classList.add('hidden');
+}
+
+// ========== CART DRAWER ==========
+function openCart() {
   renderCart();
+  document.getElementById('cartDrawer').classList.add('show');
+  document.getElementById('cartDrawer').classList.remove('hidden');
+  document.getElementById('cartOverlay').classList.remove('hidden');
+}
+
+function closeCart() {
+  document.getElementById('cartDrawer').classList.remove('show');
+  setTimeout(() => {
+    document.getElementById('cartDrawer').classList.add('hidden');
+    document.getElementById('cartOverlay').classList.add('hidden');
+  }, 300);
 }
 
 function renderCart() {
-  const cartItems = $("cartItems");
-  const cartCount = $("cartCount");
-  const subtotal = $("cartSubtotal");
-  const goldWarning = $("goldWarning");
-  const partyGold = parseFloat($("partyGold").value) || 0;
-  
-  const totalQty = state.cart.reduce((sum, c) => sum + c.qty, 0);
-  const totalGp = state.cart.reduce((sum, c) => sum + (c.price_gp * c.qty), 0);
-  
-  cartCount.textContent = totalQty;
-  subtotal.textContent = formatPrice(totalGp);
-  
-  if (partyGold > 0 && totalGp > partyGold) {
-    goldWarning.classList.remove("hidden");
-  } else {
-    goldWarning.classList.add("hidden");
-  }
+  const container = document.getElementById('cartList');
+  const totalEl = document.getElementById('cartTotal');
   
   if (state.cart.length === 0) {
-    cartItems.innerHTML = '<p class="muted">Your cart is empty.</p>';
+    container.innerHTML = '<p class="empty-cart">Your cart is empty</p>';
+    totalEl.textContent = '0 gp';
     return;
   }
-  
-  cartItems.innerHTML = state.cart.map(item => `
-    <div class="cartItem">
-      <div class="cartItemInfo">
-        <div class="cartItemName">${escapeHtml(item.name)}</div>
-        <div class="cartItemPrice">${formatPrice(item.price_gp)} each</div>
-      </div>
-      <div class="cartItemQty">
-        <button class="btn small ghost" onclick="updateCartQty(${item.id}, -1)">−</button>
-        <span>${item.qty}</span>
-        <button class="btn small ghost" onclick="updateCartQty(${item.id}, 1)">+</button>
-      </div>
-      <button class="cartRemove" onclick="removeFromCart(${item.id})" title="Remove">✕</button>
-    </div>
-  `).join("");
-}
-
-function copyCartToClipboard() {
-  if (state.cart.length === 0) {
-    alert("Your cart is empty!");
-    return;
-  }
-  
-  const lines = [
-    "🛒 Shopping List — The Scarlett Isles",
-    "═══════════════════════════════════════",
-    ""
-  ];
   
   let total = 0;
-  state.cart.forEach(item => {
-    const itemTotal = item.price_gp * item.qty;
-    total += itemTotal;
-    lines.push(`• ${item.name} x${item.qty} — ${formatPrice(itemTotal)}`);
-  });
+  container.innerHTML = state.cart.map(item => {
+    const subtotal = item.price * item.qty;
+    total += subtotal;
+    return `
+      <div class="cart-item">
+        <div class="cart-item-info">
+          <div class="cart-item-name">${item.name}</div>
+          <div class="cart-item-price">${item.price} gp each</div>
+        </div>
+        <div class="cart-item-qty">
+          <button class="qty-btn" onclick="updateQty(${item.id}, -1)">−</button>
+          <span>${item.qty}</span>
+          <button class="qty-btn" onclick="updateQty(${item.id}, 1)">+</button>
+        </div>
+      </div>
+    `;
+  }).join('');
   
-  lines.push("");
-  lines.push("═══════════════════════════════════════");
-  lines.push(`TOTAL: ${formatPrice(total)}`);
-  lines.push("");
-  lines.push(`Week: ${state.weekSeed}`);
-  
-  const text = lines.join("\n");
-  
-  navigator.clipboard.writeText(text).then(() => {
-    const btn = $("btnCheckout");
-    const originalText = btn.textContent;
-    btn.textContent = "✓ Copied!";
-    setTimeout(() => btn.textContent = originalText, 2000);
-  }).catch(() => {
-    alert("Could not copy to clipboard. Here's your list:\n\n" + text);
-  });
+  totalEl.textContent = `${total} gp`;
 }
 
-// ========== WEEK REFRESH ==========
-
-function refreshWeek() {
-  if (!confirm("Generate a new week's inventory? This will randomize all shop contents.")) return;
+// ========== TOAST ==========
+function showToast(message) {
+  const toast = document.getElementById('toast');
+  toast.textContent = message;
+  toast.classList.remove('hidden');
   
-  // Increment the week seed manually
-  const parts = state.weekSeed.split("-W");
-  let year = parseInt(parts[0]);
-  let week = parseInt(parts[1]);
-  
-  week += 1;
-  if (week > 52) {
-    week = 1;
-    year += 1;
-  }
-  
-  state.weekSeed = `${year}-W${String(week).padStart(2, '0')}`;
-  $("currentWeek").textContent = state.weekSeed;
-  
-  filterAndRender();
+  setTimeout(() => {
+    toast.classList.add('hidden');
+  }, 2000);
 }
 
-// ========== EVENT BINDINGS ==========
-
+// ========== EVENTS ==========
 function bindEvents() {
-  // Filters
-  ["settlement", "shopType", "category", "rarity"].forEach(id => {
-    $(id).addEventListener("change", filterAndRender);
-  });
-  
-  $("maxPrice").addEventListener("input", debounce(filterAndRender, 300));
-  $("searchQuery").addEventListener("input", debounce(filterAndRender, 300));
-  
-  $("btnClearFilters").addEventListener("click", () => {
-    $("settlement").value = "ALL";
-    $("shopType").value = "ALL";
-    $("category").value = "ALL";
-    $("rarity").value = "ALL";
-    $("maxPrice").value = "";
-    $("searchQuery").value = "";
-    filterAndRender();
-  });
+  // Navigation
+  document.getElementById('btnBack').addEventListener('click', goBack);
   
   // Cart
-  $("btnClearCart").addEventListener("click", clearCart);
-  $("btnCheckout").addEventListener("click", copyCartToClipboard);
-  $("partyGold").addEventListener("input", () => {
-    saveGold(parseFloat($("partyGold").value) || 0);
-    renderCart();
-  });
-  
-  // Week refresh
-  $("btnRefreshShop").addEventListener("click", refreshWeek);
+  document.getElementById('btnCart').addEventListener('click', openCart);
+  document.getElementById('closeCart').addEventListener('click', closeCart);
+  document.getElementById('cartOverlay').addEventListener('click', closeCart);
+  document.getElementById('btnClearCart').addEventListener('click', clearCart);
+  document.getElementById('btnCopyCart').addEventListener('click', copyCart);
   
   // Modal
-  $("closeModal").addEventListener("click", closeModal);
-  $("itemModal").querySelector(".modalBackdrop").addEventListener("click", closeModal);
+  document.getElementById('closeModal').addEventListener('click', closeModal);
+  document.getElementById('modalOverlay').addEventListener('click', closeModal);
   
-  // Escape key closes modal
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeModal();
+  // Filters
+  document.getElementById('searchInput').addEventListener('input', (e) => {
+    state.filters.search = e.target.value;
+    renderItems();
   });
   
-  // View cart button (for mobile)
-  $("btnViewCart").addEventListener("click", () => {
-    const cartPanel = $("cartPanel");
-    cartPanel.scrollIntoView({ behavior: "smooth" });
+  document.getElementById('filterRarity').addEventListener('change', (e) => {
+    state.filters.rarity = e.target.value;
+    renderItems();
+  });
+  
+  document.getElementById('levelSlider').addEventListener('input', (e) => {
+    state.partyLevel = parseInt(e.target.value);
+    document.getElementById('levelDisplay').textContent = state.partyLevel;
+    renderItems();
   });
 }
 
-function debounce(fn, delay) {
-  let timeout;
-  return function(...args) {
-    clearTimeout(timeout);
-    timeout = setTimeout(() => fn.apply(this, args), delay);
-  };
-}
-
-// ========== INITIALIZATION ==========
-
-async function init() {
-  // Load saved data
-  state.cart = loadCart();
-  const savedGold = loadGold();
-  if (savedGold > 0) {
-    $("partyGold").value = savedGold;
-  }
-  
-  bindEvents();
-  renderCart();
-  
-  await loadData();
-}
-
-// Start the app
-init();
+// ========== START ==========
+document.addEventListener('DOMContentLoaded', init);
