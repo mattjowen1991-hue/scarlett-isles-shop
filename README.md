@@ -1,6 +1,12 @@
-# Scarlett Isles — Merchant's Ledger
+# Scarlett Isles — Merchant's Ledger v1.1
 
-A mobile-friendly shopping companion for The Scarlett Isles D&D campaign. Browse shops, filter by settlement and category, build a shopping cart, and keep track of your party's gold.
+A mobile-friendly shopping companion for The Scarlett Isles D&D campaign. Now with game-icons.net SVG icons!
+
+## What's New in v1.1
+
+- 🎨 **SVG Icons** from [game-icons.net](https://game-icons.net) - beautiful, consistent item icons
+- 📱 **Improved card layout** - icons display alongside item info
+- 🎯 **80 items mapped** to specific icons
 
 ## Features
 
@@ -12,114 +18,116 @@ A mobile-friendly shopping companion for The Scarlett Isles D&D campaign. Browse
 - 📱 **Mobile-First** — Works great on phones at the gaming table
 - 🔌 **Offline Support** — PWA that works without internet once loaded
 
-## Quick Start
+## Adding New Items
 
-### Option 1: GitHub Pages (Recommended)
-
-1. Fork this repository
-2. Go to Settings → Pages
-3. Set source to "main" branch
-4. Your shop is live at `https://yourusername.github.io/scarlett-isles-shop/`
-
-### Option 2: Local Development
-
-```bash
-# Clone the repo
-git clone https://github.com/yourusername/scarlett-isles-shop.git
-cd scarlett-isles-shop
-
-# Serve locally (Python)
-python -m http.server 8000
-
-# Or with Node
-npx serve
-```
-
-Then open `http://localhost:8000`
-
-## File Structure
-
-```
-scarlett-isles-shop/
-├── index.html          # Main HTML
-├── styles.css          # Styling (matches campaign manager theme)
-├── app.js              # Main application logic
-├── sw.js               # Service worker for offline support
-├── manifest.webmanifest # PWA manifest
-├── data/
-│   └── shop.json       # All items, shops, and settlements
-└── README.md           # This file
-```
-
-## Customizing
-
-### Adding Items
+### Step 1: Add to shop.json
 
 Edit `data/shop.json` and add items to the `items` array:
 
 ```json
 {
   "id": 81,
-  "name": "Your New Item",
+  "name": "Blackwood Composite Bow",
   "category": "Weapons",
-  "type": "Martial Melee",
-  "rarity": "Uncommon",
-  "price_gp": 100,
-  "damage": "1d8 slashing",
-  "properties": ["Versatile (1d10)"],
-  "description": "A cool description.",
+  "type": "Martial Ranged",
+  "rarity": "Rare",
+  "price_gp": 650,
+  "damage": "1d10+2 piercing",
+  "properties": [
+    "Ammunition (range 150/600)",
+    "Heavy",
+    "Two-Handed"
+  ],
+  "description": "Layered blackwood, horn, and sinew bound under pressure and resin.",
+  "effect": "Advantage on long-range attacks. No disadvantage at long range.",
   "shop_types": ["blacksmith"],
-  "faction_affinity": ["Clan Farmer"],
-  "tags": ["Fire", "Aurush"]
+  "faction_affinity": null,
+  "tags": ["Ranged", "Exceptional Craft"]
 }
 ```
 
-### Adding Settlements
+### Step 2: Add icon mapping to icons.json
 
-Add to the `settlements` array in `shop.json`:
+Edit `data/icons.json` and add to the `itemIcons` object:
 
 ```json
-{
-  "id": "new_town",
-  "name": "New Town",
-  "province": "Western Province",
-  "clan": "Clan Farmer",
-  "temple": "Temple of Aurush",
-  "shops": ["blacksmith", "general", "temple_aurush"]
-}
+"81": { "icon": "bow-arrow", "author": "lorc", "name": "Blackwood Composite Bow" }
 ```
 
-### Adding Shopkeepers
+### Finding Icons on game-icons.net
 
-Add personality to your shops:
+1. Go to [game-icons.net](https://game-icons.net)
+2. Search for an appropriate icon (e.g., "bow", "sword", "potion")
+3. Click on the icon you want
+4. The URL will show you the icon name and author:
+   - `https://game-icons.net/1x1/lorc/bow-arrow.html`
+   - Icon: `bow-arrow`, Author: `lorc`
 
-```json
-{
-  "name": "Old Hammish",
-  "shop_type": "blacksmith",
-  "settlement": "timberport",
-  "personality": "Elderly. Makes the best axes in the North."
-}
+### Common Icon Examples
+
+| Item Type | Icon | Author |
+|-----------|------|--------|
+| Longsword | `broadsword` | lorc |
+| Shortsword | `gladius` | lorc |
+| Dagger | `plain-dagger` | lorc |
+| Bow | `bow-arrow` | lorc |
+| Crossbow | `crossbow` | lorc |
+| Axe | `battle-axe` | lorc |
+| Mace | `flanged-mace` | lorc |
+| Staff | `bo` | delapouite |
+| Shield | `shield` | lorc |
+| Leather Armor | `leather-armor` | lorc |
+| Chain Mail | `chain-mail` | lorc |
+| Potion | `health-potion` | lorc |
+| Scroll | `scroll-unfurled` | lorc |
+| Wand | `crystal-wand` | lorc |
+| Backpack | `backpack` | delapouite |
+| Rope | `rope-coil` | lorc |
+| Torch | `torch` | lorc |
+| Lantern | `lantern` | lorc |
+
+## Icon Colors
+
+The icons are loaded with gold color to match the Scarlett Isles theme. You can change this in `app.js`:
+
+```javascript
+const ICON_CONFIG = {
+  baseUrl: "https://game-icons.net/icons",
+  foreground: "f2d38a", // Gold - change for different color
+  background: "transparent"
+};
 ```
 
-## How the Weekly Seed Works
+## Fallback Icons
 
-The inventory is deterministically shuffled based on the current week. This means:
+If an icon fails to load, the app uses emoji fallbacks:
+- Weapons: ⚔️
+- Armor: 🛡️
+- Potions: 🧪
+- Scrolls: 📜
+- Tools: 🔧
+- Gear: 🎒
 
-- Everyone at your table sees the **same items** during the same week
-- Items change every **Monday** (based on ISO week numbers)
-- You can manually refresh to simulate time passing with the "New Week" button
+## Updating Your Existing Shop
 
-## Tech Stack
+To update from v1.0 to v1.1:
 
-- Pure vanilla JavaScript (no frameworks)
-- Matches the style of the other Scarlett Isles tools
-- Uses localStorage for cart persistence
-- CSS custom properties for theming
+```bash
+cd ~/dnd-repos/scarlett-isles-shop
+
+# Download the new files (or copy from the ZIP)
+# Replace: index.html, styles.css, app.js
+# Add: data/icons.json
+
+git add .
+git commit -m "Add game-icons.net SVG support"
+git push
+```
 
 ## Credits
 
-Built to complement the Scarlett Isles campaign tools by hjhudsonwriter.
+- **Icons:** [game-icons.net](https://game-icons.net) by Lorc, Delapouite & contributors (CC BY 3.0)
+- **Built for:** The Scarlett Isles campaign
 
 ## License
 

@@ -1,6 +1,5 @@
-/* Scarlett Isles Merchant's Ledger
-   A companion app for shopping in The Scarlett Isles campaign
-   Matches the vanilla JS patterns of the other campaign tools
+/* Scarlett Isles Merchant's Ledger v1.1
+   Now with game-icons.net SVG support!
 */
 
 const $ = (id) => document.getElementById(id);
@@ -8,6 +7,7 @@ const $ = (id) => document.getElementById(id);
 // ========== STATE ==========
 const state = {
   data: null,
+  icons: null,
   items: [],
   settlements: [],
   shopTypes: [],
@@ -18,6 +18,32 @@ const state = {
 
 const CART_KEY = "si_merchant_cart_v1";
 const GOLD_KEY = "si_merchant_gold_v1";
+
+// Icon configuration
+const ICON_CONFIG = {
+  baseUrl: "https://game-icons.net/icons",
+  foreground: "f2d38a", // Gold color matching the theme
+  background: "transparent"
+};
+
+// Fallback emoji icons by category
+const FALLBACK_ICONS = {
+  "Weapons": "⚔️",
+  "Armor": "🛡️",
+  "Shields": "🛡️",
+  "Potions": "🧪",
+  "Poisons": "☠️",
+  "Components": "✨",
+  "Adventuring Gear": "🎒",
+  "Tools": "🔧",
+  "Supplies": "📦",
+  "Scrolls": "📜",
+  "Wands": "🪄",
+  "Magical Items": "✨",
+  "Holy Items": "☀️",
+  "Contraband": "🗝️",
+  "default": "📦"
+};
 
 // ========== UTILITIES ==========
 
@@ -70,6 +96,40 @@ function getRarityClass(rarity) {
   return `rarity-${rarity.toLowerCase().replace(' ', '-')}`;
 }
 
+// ========== ICON FUNCTIONS ==========
+
+function getIconUrl(iconId, author) {
+  // Build game-icons.net URL
+  // Format: https://game-icons.net/icons/{fg}/{bg}/1x1/{author}/{icon}.svg
+  return `${ICON_CONFIG.baseUrl}/${ICON_CONFIG.foreground}/${ICON_CONFIG.background}/1x1/${author}/${iconId}.svg`;
+}
+
+function getItemIcon(item) {
+  if (!state.icons) {
+    return { type: 'fallback', value: FALLBACK_ICONS[item.category] || FALLBACK_ICONS.default };
+  }
+  
+  const iconData = state.icons.itemIcons[String(item.id)];
+  
+  if (iconData && iconData.icon && iconData.author) {
+    return {
+      type: 'svg',
+      url: getIconUrl(iconData.icon, iconData.author),
+      alt: item.name
+    };
+  }
+  
+  // Fallback to emoji
+  return { type: 'fallback', value: FALLBACK_ICONS[item.category] || FALLBACK_ICONS.default };
+}
+
+function renderIcon(iconInfo, size = 'normal') {
+  if (iconInfo.type === 'svg') {
+    return `<img src="${iconInfo.url}" alt="${escapeHtml(iconInfo.alt || '')}" loading="lazy" onerror="this.parentElement.innerHTML='<span class=\\'fallbackIcon\\'>${FALLBACK_ICONS.default}</span>'">`;
+  }
+  return `<span class="fallbackIcon">${iconInfo.value}</span>`;
+}
+
 // ========== STORAGE ==========
 
 function loadCart() {
@@ -100,12 +160,24 @@ function saveGold(amount) {
 
 async function loadData() {
   try {
-    const res = await fetch("data/shop.json", { cache: "no-store" });
-    if (!res.ok) throw new Error("Failed to load shop.json");
-    state.data = await res.json();
+    // Load shop data
+    const shopRes = await fetch("data/shop.json", { cache: "no-store" });
+    if (!shopRes.ok) throw new Error("Failed to load shop.json");
+    state.data = await shopRes.json();
     state.items = state.data.items || [];
     state.settlements = state.data.settlements || [];
     state.shopTypes = state.data.shopTypes || [];
+    
+    // Load icon mappings
+    try {
+      const iconsRes = await fetch("data/icons.json", { cache: "no-store" });
+      if (iconsRes.ok) {
+        state.icons = await iconsRes.json();
+        console.log(`Loaded ${Object.keys(state.icons.itemIcons).length} icon mappings`);
+      }
+    } catch (e) {
+      console.warn("Icons not loaded, using fallbacks:", e);
+    }
     
     populateFilters();
     $("currentWeek").textContent = state.weekSeed;
@@ -311,23 +383,28 @@ function renderItems() {
   grid.innerHTML = state.filtered.map(item => {
     const rarityClass = getRarityClass(item.rarity);
     const stats = getItemStats(item);
+    const iconInfo = getItemIcon(item);
     
     return `
       <div class="itemCard ${rarityClass}" data-id="${item.id}">
-        <div class="itemHeader">
-          <div class="itemName">${escapeHtml(item.name)}</div>
-          <div class="itemPrice">${formatPrice(item.price_gp)}</div>
+        <div class="itemIcon">
+          ${renderIcon(iconInfo)}
         </div>
-        <div class="itemMeta">
-          <span class="itemTag rarity ${rarityClass}">${escapeHtml(item.rarity)}</span>
-          <span class="itemTag">${escapeHtml(item.category)}</span>
-          ${item.type ? `<span class="itemTag">${escapeHtml(item.type)}</span>` : ''}
-        </div>
-        ${stats ? `<div class="itemStats">${stats}</div>` : ''}
-        <div class="itemDesc">${escapeHtml(item.description || '')}</div>
-        <div class="itemActions">
-          <button class="btn small ghost" onclick="event.stopPropagation(); showItemDetails(${item.id})">Details</button>
-          <button class="btn small" onclick="event.stopPropagation(); addToCart(${item.id})">Add to Cart</button>
+        <div class="itemContent">
+          <div class="itemHeader">
+            <div class="itemName">${escapeHtml(item.name)}</div>
+            <div class="itemPrice">${formatPrice(item.price_gp)}</div>
+          </div>
+          <div class="itemMeta">
+            <span class="itemTag rarity ${rarityClass}">${escapeHtml(item.rarity)}</span>
+            <span class="itemTag">${escapeHtml(item.category)}</span>
+          </div>
+          ${stats ? `<div class="itemStats">${stats}</div>` : ''}
+          <div class="itemDesc">${escapeHtml(item.description || '')}</div>
+          <div class="itemActions">
+            <button class="btn small ghost" onclick="event.stopPropagation(); showItemDetails(${item.id})">Details</button>
+            <button class="btn small" onclick="event.stopPropagation(); addToCart(${item.id})">Add to Cart</button>
+          </div>
         </div>
       </div>
     `;
@@ -352,7 +429,8 @@ function getItemStats(item) {
     parts.push(`<strong>AC:</strong> ${escapeHtml(item.ac)}`);
   }
   if (item.effect) {
-    parts.push(`<strong>Effect:</strong> ${escapeHtml(item.effect)}`);
+    const effect = item.effect.length > 60 ? item.effect.substring(0, 60) + '...' : item.effect;
+    parts.push(`<strong>Effect:</strong> ${escapeHtml(effect)}`);
   }
   
   return parts.join(" • ");
@@ -367,6 +445,7 @@ function showItemDetails(itemId) {
   const modal = $("itemModal");
   const body = $("modalBody");
   const rarityClass = getRarityClass(item.rarity);
+  const iconInfo = getItemIcon(item);
   
   let propertiesHtml = '';
   if (item.properties && item.properties.length > 0) {
@@ -409,11 +488,16 @@ function showItemDetails(itemId) {
   }
   
   body.innerHTML = `
-    <div class="modalHeader">
-      <h3 class="modalTitle">${escapeHtml(item.name)}</h3>
-      <div class="modalSubtitle">
-        <span class="itemTag rarity ${rarityClass}">${escapeHtml(item.rarity)}</span>
-        ${item.category} ${item.type ? `• ${item.type}` : ''}
+    <div class="modalHeaderWithIcon">
+      <div class="modalIcon">
+        ${renderIcon(iconInfo)}
+      </div>
+      <div class="modalHeaderText">
+        <h3 class="modalTitle">${escapeHtml(item.name)}</h3>
+        <div class="modalSubtitle">
+          <span class="itemTag rarity ${rarityClass}">${escapeHtml(item.rarity)}</span>
+          ${item.category} ${item.type ? `• ${item.type}` : ''}
+        </div>
       </div>
     </div>
     

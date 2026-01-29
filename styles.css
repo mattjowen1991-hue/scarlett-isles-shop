@@ -1,4 +1,4 @@
-/* Scarlett Isles Merchant's Ledger – matching the campaign manager aesthetic */
+/* Scarlett Isles Merchant's Ledger v1.1 – with game-icons.net support */
 
 :root {
   /* Scarlett Isles palette */
@@ -44,6 +44,10 @@
   /* Typography */
   --font-head: "Cinzel", serif;
   --font-body: "Inter", system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+  
+  /* Icon colors for game-icons.net */
+  --icon-color: f2d38a;
+  --icon-bg: transparent;
 }
 
 *, *::before, *::after {
@@ -366,11 +370,11 @@ select {
 
 .itemsGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 16px;
 }
 
-/* ========== ITEM CARDS ========== */
+/* ========== ITEM CARDS WITH ICONS ========== */
 .itemCard {
   position: relative;
   border-radius: var(--radius);
@@ -380,6 +384,9 @@ select {
   box-shadow: 0 8px 24px rgba(0,0,0,.3);
   cursor: pointer;
   transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 14px;
 }
 
 .itemCard:hover {
@@ -394,17 +401,48 @@ select {
 .itemCard.rarity-very-rare { border-left: 3px solid var(--rarity-very-rare); }
 .itemCard.rarity-legendary { border-left: 3px solid var(--rarity-legendary); }
 
+/* Item Icon */
+.itemIcon {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  background: rgba(255,255,255,.05);
+  border: 1px solid rgba(255,255,255,.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.itemIcon img {
+  width: 40px;
+  height: 40px;
+  opacity: 0.9;
+}
+
+.itemIcon .fallbackIcon {
+  font-size: 28px;
+  opacity: 0.7;
+}
+
+/* Item Content */
+.itemContent {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
 .itemHeader {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   gap: 10px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .itemName {
   font-family: var(--font-head);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--text);
   line-height: 1.3;
@@ -414,18 +452,19 @@ select {
   font-weight: 700;
   color: var(--gold);
   white-space: nowrap;
+  font-size: 13px;
 }
 
 .itemMeta {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 10px;
+  gap: 5px;
+  margin-bottom: 8px;
 }
 
 .itemTag {
-  font-size: 11px;
-  padding: 3px 8px;
+  font-size: 10px;
+  padding: 2px 6px;
   border-radius: 999px;
   background: rgba(255,255,255,.06);
   border: 1px solid rgba(255,255,255,.1);
@@ -443,20 +482,21 @@ select {
 .itemTag.rarity-legendary { color: var(--rarity-legendary); border-color: var(--rarity-legendary); }
 
 .itemDesc {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--muted);
   line-height: 1.4;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  flex-grow: 1;
 }
 
 .itemStats {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--text);
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .itemStats strong {
@@ -466,12 +506,13 @@ select {
 .itemActions {
   display: flex;
   gap: 8px;
+  margin-top: auto;
 }
 
 .itemActions .btn {
   flex: 1;
-  padding: 8px 12px;
-  font-size: 12px;
+  padding: 6px 10px;
+  font-size: 11px;
 }
 
 /* ========== CART ========== */
@@ -540,10 +581,12 @@ select {
   padding: 4px;
   margin-left: 8px;
   opacity: 0.7;
+  box-shadow: none;
 }
 
 .cartRemove:hover {
   opacity: 1;
+  box-shadow: none;
 }
 
 .cartTotals {
@@ -675,16 +718,48 @@ select {
   display: flex;
   align-items: center;
   justify-content: center;
+  box-shadow: none;
 }
 
 .modalClose:hover {
   background: rgba(255,255,255,.15);
+  box-shadow: none;
 }
 
-.modalHeader {
+/* Modal with Icon */
+.modalHeaderWithIcon {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
   margin-bottom: 20px;
   padding-bottom: 16px;
   border-bottom: 1px solid var(--line);
+}
+
+.modalIcon {
+  width: 80px;
+  height: 80px;
+  border-radius: 16px;
+  background: rgba(255,255,255,.05);
+  border: 1px solid rgba(255,255,255,.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.modalIcon img {
+  width: 56px;
+  height: 56px;
+}
+
+.modalIcon .fallbackIcon {
+  font-size: 40px;
+}
+
+.modalHeaderText {
+  flex: 1;
+  min-width: 0;
 }
 
 .modalTitle {
@@ -800,14 +875,17 @@ select {
 }
 
 .itemCard {
-  animation: fadeIn .3s ease;
+  animation: fadeIn .3s ease backwards;
 }
 
-.itemCard:nth-child(2) { animation-delay: .05s; }
-.itemCard:nth-child(3) { animation-delay: .1s; }
-.itemCard:nth-child(4) { animation-delay: .15s; }
-.itemCard:nth-child(5) { animation-delay: .2s; }
-.itemCard:nth-child(6) { animation-delay: .25s; }
+.itemCard:nth-child(1) { animation-delay: 0s; }
+.itemCard:nth-child(2) { animation-delay: .03s; }
+.itemCard:nth-child(3) { animation-delay: .06s; }
+.itemCard:nth-child(4) { animation-delay: .09s; }
+.itemCard:nth-child(5) { animation-delay: .12s; }
+.itemCard:nth-child(6) { animation-delay: .15s; }
+.itemCard:nth-child(7) { animation-delay: .18s; }
+.itemCard:nth-child(8) { animation-delay: .21s; }
 
 /* ========== MOBILE ADJUSTMENTS ========== */
 @media (max-width: 600px) {
@@ -833,6 +911,21 @@ select {
     grid-template-columns: 1fr;
   }
   
+  .itemCard {
+    grid-template-columns: 48px 1fr;
+    gap: 12px;
+  }
+  
+  .itemIcon {
+    width: 48px;
+    height: 48px;
+  }
+  
+  .itemIcon img {
+    width: 32px;
+    height: 32px;
+  }
+  
   .shopHeader h2 {
     font-size: 16px;
   }
@@ -843,5 +936,15 @@ select {
   
   .modalTitle {
     font-size: 18px;
+  }
+  
+  .modalIcon {
+    width: 64px;
+    height: 64px;
+  }
+  
+  .modalIcon img {
+    width: 44px;
+    height: 44px;
   }
 }
