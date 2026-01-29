@@ -1,4 +1,4 @@
-/* Scarlett Isles Merchant's Ledger v3 - Mobile First */
+/* Scarlett Isles Merchant's Ledger v3.1 - Mobile First + Wishlist */
 
 // ========== STATE ==========
 const state = {
@@ -10,6 +10,7 @@ const state = {
   selectedShop: null,
   partyLevel: 7,
   cart: [],
+  wishlist: [],
   filters: {
     search: '',
     rarity: 'all'
@@ -17,11 +18,14 @@ const state = {
 };
 
 const CART_KEY = 'si_cart_v3';
-const ICON_BASE = 'https://game-icons.net/icons/f2d38a/transparent/1x1';
+const WISHLIST_KEY = 'si_wishlist_v3';
+const ICON_BASE = 'https://api.iconify.design/game-icons';
+const ICON_COLOR = '%23f2d38a'; // Gold color (URL encoded #)
 
 // ========== INIT ==========
 async function init() {
   loadCart();
+  loadWishlist();
   await loadData();
   bindEvents();
   render();
@@ -130,6 +134,60 @@ function copyCart() {
   });
 }
 
+// ========== WISHLIST ==========
+function loadWishlist() {
+  try {
+    state.wishlist = JSON.parse(localStorage.getItem(WISHLIST_KEY)) || [];
+  } catch {
+    state.wishlist = [];
+  }
+  updateWishlistBadge();
+}
+
+function saveWishlist() {
+  localStorage.setItem(WISHLIST_KEY, JSON.stringify(state.wishlist));
+  updateWishlistBadge();
+}
+
+function updateWishlistBadge() {
+  const badge = document.getElementById('wishlistBadge');
+  if (badge) {
+    badge.textContent = state.wishlist.length;
+    badge.classList.toggle('hidden', state.wishlist.length === 0);
+  }
+}
+
+function isInWishlist(itemId) {
+  return state.wishlist.includes(itemId);
+}
+
+function toggleWishlist(itemId) {
+  const item = state.items.find(i => i.id === itemId);
+  if (!item) return;
+  
+  if (isInWishlist(itemId)) {
+    state.wishlist = state.wishlist.filter(id => id !== itemId);
+    showToast(`Removed ${item.name} from wishlist`);
+  } else {
+    state.wishlist.push(itemId);
+    showToast(`Added ${item.name} to wishlist`);
+  }
+  saveWishlist();
+  
+  // Update modal button if open
+  const wishBtn = document.getElementById('modalWishlistBtn');
+  if (wishBtn) {
+    wishBtn.innerHTML = isInWishlist(itemId) ? '❤️ In Wishlist' : '🤍 Add to Wishlist';
+    wishBtn.classList.toggle('in-wishlist', isInWishlist(itemId));
+  }
+}
+
+function removeFromWishlist(itemId) {
+  state.wishlist = state.wishlist.filter(id => id !== itemId);
+  saveWishlist();
+  renderWishlist();
+}
+
 // ========== NAVIGATION ==========
 function navigate(view, data = {}) {
   state.currentView = view;
@@ -152,6 +210,9 @@ function goBack() {
       break;
     case 'items':
       navigate('shops');
+      break;
+    case 'wishlist':
+      navigate('provinces');
       break;
   }
 }
@@ -178,6 +239,9 @@ function render() {
       const shopType = state.world.shopTypes.find(s => s.id === state.selectedShop);
       title.textContent = shopType?.name || 'Items';
       break;
+    case 'wishlist':
+      title.textContent = 'Wishlist';
+      break;
   }
   
   // Hide all views
@@ -200,6 +264,9 @@ function render() {
       break;
     case 'items':
       renderItems();
+      break;
+    case 'wishlist':
+      renderWishlist();
       break;
   }
 }
@@ -227,14 +294,12 @@ function selectProvince(provinceId) {
 function renderSettlements() {
   const province = state.selectedProvince;
   
-  // Info banner
   document.getElementById('provinceInfo').innerHTML = `
     <h2>${province.name}</h2>
     <p>${province.description}</p>
     ${province.clan ? `<span class="clan-tag">${province.clan} • Temple of ${province.temple}</span>` : '<span class="clan-tag">⚠️ No clan law here</span>'}
   `;
   
-  // Settlement list
   const settlements = state.world.settlements.filter(s => s.province === province.id);
   const container = document.getElementById('settlementList');
   
@@ -260,13 +325,11 @@ function renderShops() {
   const settlement = state.selectedSettlement;
   const province = state.selectedProvince;
   
-  // Info banner
   document.getElementById('settlementInfo').innerHTML = `
     <h2>${settlement.name}</h2>
     <p>${province.name} • ${province.clan || 'Lawless Territory'}</p>
   `;
   
-  // Shop list
   const container = document.getElementById('shopList');
   container.innerHTML = settlement.shops.map(shopId => {
     const shop = state.world.shopTypes.find(st => st.id === shopId);
@@ -290,25 +353,17 @@ function renderItems() {
   const settlement = state.selectedSettlement;
   const province = state.selectedProvince;
   
-  // Info banner
   document.getElementById('shopInfo').innerHTML = `
     <h2>${shop.icon} ${shop.name}</h2>
     <p>${settlement.name}, ${province.name}</p>
     ${shop.illegal ? '<p style="color: var(--scarlet); margin-top: 8px;">⚠️ These goods are illegal in most provinces</p>' : ''}
   `;
   
-  // Filter items
   let items = state.items.filter(item => {
-    // Shop type
     if (!item.shop_types.includes(state.selectedShop)) return false;
-    
-    // Province restriction
     if (item.provinces && !item.provinces.includes(province.id)) return false;
-    
-    // Level
     if (item.level_min && item.level_min > state.partyLevel) return false;
     
-    // Search
     if (state.filters.search) {
       const search = state.filters.search.toLowerCase();
       if (!item.name.toLowerCase().includes(search) && 
@@ -317,7 +372,6 @@ function renderItems() {
       }
     }
     
-    // Rarity
     if (state.filters.rarity !== 'all' && item.rarity !== state.filters.rarity) {
       return false;
     }
@@ -325,7 +379,6 @@ function renderItems() {
     return true;
   });
   
-  // Sort by price
   items.sort((a, b) => a.price_gp - b.price_gp);
   
   const container = document.getElementById('itemList');
@@ -339,27 +392,34 @@ function renderItems() {
   
   emptyState.classList.add('hidden');
   
-  container.innerHTML = items.map(item => {
-    const rarityClass = item.rarity.toLowerCase().replace(' ', '-');
-    const isGoodForParty = checkGoodForParty(item);
-    
-    return `
-      <div class="item-card rarity-${rarityClass} ${isGoodForParty ? 'good-for-party' : ''}" onclick="showItemDetail(${item.id})">
-        <div class="item-icon">
-          <img src="${ICON_BASE}/${item.icon ? 'lorc/' + item.icon : 'delapouite/swap-bag'}.svg" 
-               onerror="this.src='${ICON_BASE}/delapouite/swap-bag.svg'" alt="">
-        </div>
-        <div class="item-info">
-          <div class="item-name">${item.name}</div>
-          <div class="item-type">${item.category} • ${item.rarity}</div>
-          <div class="item-price">${item.price_gp} gp</div>
-        </div>
-        <div class="item-actions">
-          <button class="add-btn" onclick="event.stopPropagation(); addToCart(${item.id})">+</button>
-        </div>
+  container.innerHTML = items.map(item => renderItemCard(item)).join('');
+}
+
+function renderItemCard(item) {
+  const rarityClass = item.rarity.toLowerCase().replace(' ', '-');
+  const isGoodForParty = checkGoodForParty(item);
+  const inWishlist = isInWishlist(item.id);
+  
+  return `
+    <div class="item-card rarity-${rarityClass}" onclick="showItemDetail(${item.id})">
+      <div class="item-icon">
+  <img src="${ICON_BASE}/${item.icon || 'swap-bag'}.svg?color=${ICON_COLOR}"
+       onerror="this.style.display='none'" alt="">
+</div>
+      <div class="item-info">
+        <div class="item-name">${item.name}</div>
+        <div class="item-type">${item.category} • ${item.rarity}</div>
+        <div class="item-price">${item.price_gp} gp</div>
       </div>
-    `;
-  }).join('');
+      <div class="item-badges">
+        ${isGoodForParty ? '<span class="badge-star" title="Good for party">⭐</span>' : ''}
+        ${inWishlist ? '<span class="badge-heart" title="In wishlist">❤️</span>' : ''}
+      </div>
+      <div class="item-actions">
+        <button class="add-btn" onclick="event.stopPropagation(); addToCart(${item.id})">+</button>
+      </div>
+    </div>
+  `;
 }
 
 function checkGoodForParty(item) {
@@ -368,19 +428,81 @@ function checkGoodForParty(item) {
   return item.good_for.some(tag => partyTags.includes(tag));
 }
 
+// ========== WISHLIST VIEW ==========
+function renderWishlist() {
+  const container = document.getElementById('wishlistList');
+  const emptyState = document.getElementById('wishlistEmpty');
+  
+  if (state.wishlist.length === 0) {
+    container.innerHTML = '';
+    emptyState.classList.remove('hidden');
+    return;
+  }
+  
+  emptyState.classList.add('hidden');
+  
+  const wishlistItems = state.wishlist.map(id => state.items.find(i => i.id === id)).filter(Boolean);
+  
+  container.innerHTML = wishlistItems.map(item => {
+    const availability = getItemAvailability(item);
+    const rarityClass = item.rarity.toLowerCase().replace(' ', '-');
+    
+    return `
+      <div class="wishlist-item rarity-${rarityClass}">
+        <div class="item-icon">
+  <img src="${ICON_BASE}/${item.icon || 'swap-bag'}.svg?color=${ICON_COLOR}"
+       onerror="this.style.display='none'" alt="">
+</div>
+        <div class="item-info">
+          <div class="item-name">${item.name}</div>
+          <div class="item-type">${item.category} • ${item.rarity}</div>
+          <div class="item-price">${item.price_gp} gp</div>
+          <div class="item-availability ${availability.length > 0 ? 'available' : 'unavailable'}">
+            ${availability.length > 0 
+              ? `✓ Available in: ${availability.slice(0, 2).join(', ')}${availability.length > 2 ? '...' : ''}`
+              : '✗ Not currently available'}
+          </div>
+        </div>
+        <div class="wishlist-actions">
+          <button class="remove-wishlist-btn" onclick="removeFromWishlist(${item.id})">✕</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function getItemAvailability(item) {
+  const locations = [];
+  
+  state.world.settlements.forEach(settlement => {
+    const province = state.world.provinces.find(p => p.id === settlement.province);
+    
+    // Check if item is available in this settlement
+    const shopMatch = settlement.shops.some(shopId => item.shop_types.includes(shopId));
+    const provinceMatch = !item.provinces || item.provinces.includes(province.id);
+    
+    if (shopMatch && provinceMatch) {
+      locations.push(settlement.name);
+    }
+  });
+  
+  return locations;
+}
+
 // ========== ITEM MODAL ==========
 function showItemDetail(itemId) {
   const item = state.items.find(i => i.id === itemId);
   if (!item) return;
   
   const rarityClass = item.rarity.toLowerCase().replace(' ', '-');
+  const inWishlist = isInWishlist(itemId);
   
   let html = `
     <div class="modal-item-header">
       <div class="modal-icon">
-        <img src="${ICON_BASE}/${item.icon ? 'lorc/' + item.icon : 'delapouite/swap-bag'}.svg" 
-             onerror="this.src='${ICON_BASE}/delapouite/swap-bag.svg'" alt="">
-      </div>
+  <img src="${ICON_BASE}/${item.icon || 'swap-bag'}.svg?color=${ICON_COLOR}"
+       onerror="this.style.display='none'" alt="">
+</div>
       <div class="modal-title-area">
         <div class="modal-title">${item.name}</div>
         <div class="modal-subtitle">
@@ -468,6 +590,9 @@ function showItemDetail(itemId) {
   
   html += `
     <div class="modal-actions">
+      <button id="modalWishlistBtn" class="btn-wishlist ${inWishlist ? 'in-wishlist' : ''}" onclick="toggleWishlist(${item.id})">
+        ${inWishlist ? '❤️ In Wishlist' : '🤍 Add to Wishlist'}
+      </button>
       <button class="btn-primary" onclick="addToCart(${item.id}); closeModal();">Add to Cart</button>
     </div>
   `;
@@ -543,21 +668,19 @@ function showToast(message) {
 
 // ========== EVENTS ==========
 function bindEvents() {
-  // Navigation
   document.getElementById('btnBack').addEventListener('click', goBack);
   
-  // Cart
   document.getElementById('btnCart').addEventListener('click', openCart);
   document.getElementById('closeCart').addEventListener('click', closeCart);
   document.getElementById('cartOverlay').addEventListener('click', closeCart);
   document.getElementById('btnClearCart').addEventListener('click', clearCart);
   document.getElementById('btnCopyCart').addEventListener('click', copyCart);
   
-  // Modal
+  document.getElementById('btnWishlist').addEventListener('click', () => navigate('wishlist'));
+  
   document.getElementById('closeModal').addEventListener('click', closeModal);
   document.getElementById('modalOverlay').addEventListener('click', closeModal);
   
-  // Filters
   document.getElementById('searchInput').addEventListener('input', (e) => {
     state.filters.search = e.target.value;
     renderItems();

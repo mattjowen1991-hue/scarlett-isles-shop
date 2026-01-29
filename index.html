@@ -17,9 +17,12 @@
 <body>
   <!-- Top Bar -->
   <header class="topbar">
-    <button id="btnBack" class="back-btn hidden">← Back</button>
+    <button id="btnBack" class="back-btn hidden">←</button>
     <h1 id="pageTitle">The Scarlett Isles</h1>
-    <button id="btnCart" class="cart-btn">🛒 <span id="cartBadge" class="badge hidden">0</span></button>
+    <div class="topbar-actions">
+      <button id="btnWishlist" class="icon-btn">❤️ <span id="wishlistBadge" class="badge hidden">0</span></button>
+      <button id="btnCart" class="icon-btn">🛒 <span id="cartBadge" class="badge hidden">0</span></button>
+    </div>
   </header>
 
   <!-- Main Content Area -->
@@ -72,12 +75,25 @@
       </div>
     </section>
 
+    <!-- VIEW: Wishlist -->
+    <section id="viewWishlist" class="view">
+      <div class="info-banner">
+        <h2>❤️ Your Wishlist</h2>
+        <p>Items you're saving for later. Check back to see if they're in stock!</p>
+      </div>
+      <div id="wishlistList" class="wishlist-list"></div>
+      <div id="wishlistEmpty" class="empty-state hidden">
+        <p>Your wishlist is empty</p>
+        <p class="empty-hint">Tap ❤️ on any item to save it here</p>
+      </div>
+    </section>
+
   </main>
 
-  <!-- Cart Drawer (slides up from bottom) -->
+  <!-- Cart Drawer -->
   <div id="cartDrawer" class="cart-drawer hidden">
     <div class="cart-header">
-      <h2>Shopping Cart</h2>
+      <h2>🛒 Shopping Cart</h2>
       <button id="closeCart" class="close-btn">✕</button>
     </div>
     <div id="cartList" class="cart-list">
@@ -108,9 +124,9 @@
 
   <script src="app.js"></script>
   <script>
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js');
-  }
-</script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js');
+    }
+  </script>
 </body>
 </html>

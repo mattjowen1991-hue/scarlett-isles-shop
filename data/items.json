@@ -30,7 +30,7 @@
       "shop_types": ["blacksmith"],
       "level_min": 1,
       "good_for": ["finesse", "dual-wield", "dex"],
-      "icon": "gladius"
+      "icon": "broadsword"
     },
     {
       "id": 3,
@@ -44,7 +44,7 @@
       "shop_types": ["blacksmith"],
       "level_min": 1,
       "good_for": ["finesse", "dex"],
-      "icon": "rapier"
+      "icon": "stiletto"
     },
     {
       "id": 4,
@@ -89,7 +89,7 @@
       "level_min": 3,
       "good_for": ["martial", "strength"],
       "tags": ["Fire", "Aurush"],
-      "icon": "flaming-sword"
+      "icon": "flaming-trident"
     },
     {
       "id": 11,
@@ -138,7 +138,7 @@
       "level_min": 5,
       "good_for": ["finesse", "dual-wield", "poison", "alchemy"],
       "tags": ["Poison", "Rogue"],
-      "icon": "curvy-knife"
+      "icon": "bowie-knife"
     },
     {
       "id": 14,
@@ -168,7 +168,7 @@
       "shop_types": ["blacksmith", "general"],
       "level_min": 1,
       "good_for": ["light-armor", "stealth", "dex"],
-      "icon": "leather-vest"
+      "icon": "leather-armor"
     },
     {
       "id": 21,
@@ -182,7 +182,7 @@
       "shop_types": ["blacksmith", "arcane"],
       "level_min": 3,
       "good_for": ["light-armor", "stealth", "dex"],
-      "icon": "leather-vest"
+      "icon": "leather-armor"
     },
     {
       "id": 22,
@@ -282,7 +282,7 @@
       "description": "A larger vial of deep crimson liquid.",
       "shop_types": ["alchemist", "temple_aurush", "temple_telluria", "temple_pelagos"],
       "level_min": 3,
-      "icon": "heart-bottle"
+      "icon": "potion-ball"
     },
     {
       "id": 32,
@@ -295,7 +295,7 @@
       "description": "A flask of brilliant ruby liquid pulsing with vitality.",
       "shop_types": ["alchemist"],
       "level_min": 5,
-      "icon": "heart-bottle"
+      "icon": "potion-ball"
     },
     {
       "id": 33,
@@ -310,7 +310,7 @@
       "provinces": ["western", "southern"],
       "level_min": 3,
       "tags": ["Fire", "Aurush"],
-      "icon": "fire-bottle"
+      "icon": "molotov"
     },
     {
       "id": 34,
@@ -323,7 +323,7 @@
       "description": "Murky green liquid. Tastes terrible but works.",
       "shop_types": ["alchemist", "general"],
       "level_min": 1,
-      "icon": "vial"
+      "icon": "potion-ball"
     },
     {
       "id": 40,
@@ -368,7 +368,7 @@
       "level_min": 3,
       "good_for": ["poison", "alchemy"],
       "tags": ["Illegal"],
-      "icon": "snake-bite"
+      "icon": "venom-potions"
     },
     {
       "id": 43,
@@ -384,7 +384,7 @@
       "level_min": 7,
       "good_for": ["poison"],
       "tags": ["Illegal", "Deadly"],
-      "icon": "snake-bite"
+      "icon": "venom-potions"
     },
     {
       "id": 50,
@@ -433,7 +433,7 @@
       "shop_types": ["blacksmith", "general"],
       "level_min": 1,
       "good_for": ["ranged"],
-      "icon": "arrow-cluster"
+      "icon": "archery-target"
     },
     {
       "id": 61,
@@ -447,7 +447,7 @@
       "level_min": 3,
       "good_for": ["ranged"],
       "tags": ["Silver"],
-      "icon": "arrow-cluster"
+      "icon": "archery-target"
     },
     {
       "id": 62,
@@ -620,7 +620,7 @@
       "description": "Simple healing scroll from temple scribes.",
       "shop_types": ["arcane", "temple_aurush", "temple_telluria", "temple_pelagos"],
       "level_min": 1,
-      "icon": "scroll-quill"
+      "icon": "scroll-unfurled"
     },
     {
       "id": 101,

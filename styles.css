@@ -1,4 +1,4 @@
-/* Scarlett Isles Merchant's Ledger - Mobile First */
+/* Scarlett Isles Merchant's Ledger v3.1 - Mobile First + Wishlist */
 
 :root {
   --bg: #0b0a0f;
@@ -11,12 +11,12 @@
   --ember: #ffb44a;
   --scarlet: #b21e2b;
   --scarlet2: #8a171f;
+  --heart: #e84393;
   --line: rgba(255,255,255,.1);
   --radius: 12px;
   --safe-top: env(safe-area-inset-top);
   --safe-bottom: env(safe-area-inset-bottom);
   
-  /* Rarity colors */
   --common: #9e9e9e;
   --uncommon: #4caf50;
   --rare: #2196f3;
@@ -46,6 +46,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
   padding: 12px 16px;
   padding-top: calc(12px + var(--safe-top));
   background: linear-gradient(180deg, rgba(11,10,15,.98), rgba(11,10,15,.95));
@@ -55,7 +56,7 @@ html, body {
 
 .topbar h1 {
   font-family: 'Cinzel', serif;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--gold);
   text-align: center;
@@ -65,9 +66,15 @@ html, body {
   text-overflow: ellipsis;
 }
 
-.back-btn, .cart-btn {
-  width: 44px;
+.topbar-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.back-btn, .icon-btn {
+  min-width: 44px;
   height: 44px;
+  padding: 0 10px;
   border: none;
   background: var(--surface);
   color: var(--text);
@@ -78,20 +85,17 @@ html, body {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-}
-
-.back-btn:active, .cart-btn:active {
-  background: var(--surface2);
-}
-
-.cart-btn {
   position: relative;
+}
+
+.back-btn:active, .icon-btn:active {
+  background: var(--surface2);
 }
 
 .badge {
   position: absolute;
-  top: 4px;
-  right: 4px;
+  top: 2px;
+  right: 2px;
   min-width: 18px;
   height: 18px;
   background: var(--scarlet);
@@ -159,7 +163,7 @@ main {
   margin-top: 8px;
 }
 
-/* ========== CARD LIST (Provinces, Settlements, Shops) ========== */
+/* ========== CARD LIST ========== */
 .card-list {
   display: flex;
   flex-direction: column;
@@ -226,7 +230,6 @@ main {
   color: var(--text2);
 }
 
-/* Shop type cards */
 .shop-card .card-icon {
   font-size: 28px;
   margin-bottom: 8px;
@@ -325,10 +328,12 @@ main {
   border-radius: var(--radius);
   padding: 14px;
   display: flex;
+  align-items: center;
   gap: 12px;
   cursor: pointer;
   border: 1px solid transparent;
   transition: transform .1s;
+  position: relative;
 }
 
 .item-card:active {
@@ -385,6 +390,17 @@ main {
   color: var(--gold);
 }
 
+.item-badges {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.badge-star, .badge-heart {
+  display: block;
+}
+
 .item-actions {
   display: flex;
   align-items: center;
@@ -397,26 +413,76 @@ main {
   background: var(--scarlet);
   color: white;
   border-radius: 10px;
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 700;
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .add-btn:active {
   background: var(--scarlet2);
 }
 
-/* Good for party indicator */
-.good-for-party {
+/* ========== WISHLIST ========== */
+.wishlist-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.wishlist-item {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   position: relative;
 }
 
-.good-for-party::after {
-  content: '⭐';
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  font-size: 14px;
+.wishlist-item.rarity-common { border-left: 3px solid var(--common); }
+.wishlist-item.rarity-uncommon { border-left: 3px solid var(--uncommon); }
+.wishlist-item.rarity-rare { border-left: 3px solid var(--rare); }
+.wishlist-item.rarity-very-rare { border-left: 3px solid var(--very-rare); }
+.wishlist-item.rarity-legendary { border-left: 3px solid var(--legendary); }
+
+.item-availability {
+  font-size: 11px;
+  margin-top: 6px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  display: inline-block;
+}
+
+.item-availability.available {
+  background: rgba(76, 175, 80, .2);
+  color: #4caf50;
+}
+
+.item-availability.unavailable {
+  background: rgba(158, 158, 158, .2);
+  color: #9e9e9e;
+}
+
+.wishlist-actions {
+  flex-shrink: 0;
+}
+
+.remove-wishlist-btn {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text2);
+  border-radius: 8px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.remove-wishlist-btn:active {
+  background: var(--surface2);
 }
 
 /* ========== EMPTY STATE ========== */
@@ -424,6 +490,12 @@ main {
   text-align: center;
   padding: 40px 20px;
   color: var(--text2);
+}
+
+.empty-hint {
+  font-size: 13px;
+  margin-top: 8px;
+  opacity: .7;
 }
 
 /* ========== CART DRAWER ========== */
@@ -470,6 +542,9 @@ main {
   border-radius: 50%;
   font-size: 18px;
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .cart-list {
@@ -560,17 +635,22 @@ main {
 .btn-primary {
   width: 100%;
   height: 50px;
-  border: none;
-  background: var(--scarlet);
-  color: white;
-  font-size: 16px;
-  font-weight: 600;
-  border-radius: var(--radius);
+  border: 2px solid #8a171f;
+  background: linear-gradient(180deg, #c4232f, #8a171f);
+  color: var(--text);
+  font-family: 'Cinzel', serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .5px;
+  border-radius: 8px;
   cursor: pointer;
+  text-transform: uppercase;
+  box-shadow: 0 4px 12px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.1);
 }
 
 .btn-primary:active {
-  background: var(--scarlet2);
+  background: linear-gradient(180deg, #a81e28, #6d1218);
+  box-shadow: 0 2px 6px rgba(0,0,0,.3);
 }
 
 .btn-secondary {
@@ -620,12 +700,14 @@ main {
 #modalBody {
   overflow-y: auto;
   padding: 20px;
+  max-height: calc(85vh - 40px);
 }
 
 .modal-item-header {
   display: flex;
   gap: 16px;
   margin-bottom: 16px;
+  padding-right: 40px;
 }
 
 .modal-icon {
@@ -636,6 +718,7 @@ main {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .modal-icon img {
@@ -657,6 +740,9 @@ main {
 .modal-subtitle {
   font-size: 13px;
   color: var(--text2);
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .modal-price {
@@ -704,12 +790,38 @@ main {
 }
 
 .modal-actions {
-  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 16px;
   border-top: 1px solid var(--line);
 }
 
-.modal-actions .btn-primary {
+.btn-wishlist {
   width: 100%;
+  height: 50px;
+  border: 2px solid var(--gold);
+  background: linear-gradient(180deg, rgba(242,211,138,.1), rgba(242,211,138,.05));
+  color: var(--gold);
+  font-family: 'Cinzel', serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .5px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all .15s;
+  text-transform: uppercase;
+}
+
+.btn-wishlist:active {
+  background: linear-gradient(180deg, rgba(242,211,138,.2), rgba(242,211,138,.1));
+}
+
+.btn-wishlist.in-wishlist {
+  background: linear-gradient(180deg, var(--gold), #c9a855);
+  color: #1a1510;
+  border-color: var(--gold);
 }
 
 /* Rarity tags */
@@ -759,7 +871,7 @@ main {
   to { opacity: 1; transform: translateX(-50%) translateY(0); }
 }
 
-/* ========== DESKTOP ENHANCEMENTS ========== */
+/* ========== DESKTOP ========== */
 @media (min-width: 768px) {
   main {
     max-width: 600px;
